@@ -157,3 +157,26 @@ class InventarioDAO:
         except ValueError:
             self.ultimo_error = "El precio o las existencias no tienen un formato válido."
             return False
+    
+    # 6. Eliminar producto: inventarios.sp_eliminar_producto(character)
+    def eliminar_producto(self, clave: str) -> bool:
+        self._limpiar_error()
+        clave_limpia = (clave or "").strip().upper()
+
+        if not clave_limpia:
+            self.ultimo_error = "La clave del producto es obligatoria."
+            return False
+
+        try:
+            with ConexionBD() as bd:
+                conn = bd.obtener_conexion()
+                with conn.cursor() as cur:
+                    cur.execute(
+                        "CALL inventarios.sp_eliminar_producto(%s);",
+                        (clave_limpia,),
+                    )
+                conn.commit()
+            return True
+        except PsycopgError as e:
+            self._registrar_error_pg(e, "No se pudo eliminar el producto.")
+            return False
