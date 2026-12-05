@@ -23,18 +23,25 @@
                     <h2 class="h6 fw-semibold text-white mb-0">Datos del Nuevo Producto</h2>
                 </div>
 
-                <!-- Alertas dinámicas en pantalla -->
+                <!-- Mensajes flash reales desde Flask -->
+                {% with mensajes = get_flashed_messages(with_categories=true) %}
+                    {% if mensajes %}
+                        {% for categoria, mensaje in mensajes %}
+                            <div class="alert alert-{{ categoria }} d-flex align-items-center gap-2 border-0 mb-4" role="alert">
+                                <i class="bi {{ 'bi-check-circle-fill' if categoria == 'success' else 'bi-exclamation-triangle-fill' }} fs-5"></i>
+                                <span>{{ mensaje }}</span>
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+                {% endwith %}
+
+                <!-- Alerta dinámica de validación en cliente -->
                 <div id="alerta-error" class="alert alert-danger d-none align-items-center gap-2 border-0 mb-4" role="alert">
                     <i class="bi bi-exclamation-triangle-fill fs-5"></i>
                     <span id="alerta-error-texto"></span>
                 </div>
 
-                <div id="alerta-exito" class="alert alert-success d-none align-items-center gap-2 border-0 mb-4" role="alert">
-                    <i class="bi bi-check-circle-fill fs-5"></i>
-                    <span>Producto agregado correctamente.</span>
-                </div>
-
-                <form id="form-nuevo-producto" method="POST" action="#" novalidate>
+                <form id="form-nuevo-producto" method="POST" action="{{ url_for('producto_nuevo') }}" novalidate>
                     <div class="row g-3">
                         <!-- Clave (character(6) NOT NULL) -->
                         <div class="col-12 col-md-4">
@@ -43,11 +50,11 @@
                             </label>
                             <input
                                 type="text"
-                                class="form-control custom-input font-monospace text-uppercase"
+                                class="form-control custom-input font-monospace"
                                 id="clave"
                                 name="clave"
                                 maxlength="6"
-                                placeholder="Ej. PRD001"
+                                placeholder="Ej. 000001"
                                 autocomplete="off"
                             >
                             <div class="form-text text-secondary small">Máximo 6 caracteres.</div>
@@ -158,53 +165,45 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const alertaError = document.getElementById('alerta-error');
     const alertaErrorTexto = document.getElementById('alerta-error-texto');
-    const alertaExito = document.getElementById('alerta-exito');
 
     const modalEl = document.getElementById('modalValoresCero');
     const modalMensaje = document.getElementById('modal-cero-mensaje');
     const modalConfirmacion = new bootstrap.Modal(modalEl);
     const btnConfirmarSi = document.getElementById('btn-confirmar-si');
 
-    function ocultarAlertas() {
+    function ocultarError() {
         alertaError.classList.add('d-none');
         alertaError.classList.remove('d-flex');
-        alertaExito.classList.add('d-none');
-        alertaExito.classList.remove('d-flex');
     }
 
     function mostrarError(mensaje) {
-        ocultarAlertas();
+        ocultarError();
         alertaErrorTexto.textContent = mensaje;
         alertaError.classList.remove('d-none');
         alertaError.classList.add('d-flex');
     }
 
-    function completarYGuardar() {
+    function completarYEnviar() {
+        inputClave.value = inputClave.value.trim();
+        inputDescripcion.value = inputDescripcion.value.trim();
         if (inputPrecio.value.trim() === '') {
             inputPrecio.value = '0';
         }
         if (inputExistencias.value.trim() === '') {
             inputExistencias.value = '0';
         }
-
-        // Vista previa de diseño (cuando conectes Flask/pgAdmin4, aquí se enviará el formulario al backend)
-        ocultarAlertas();
-        alertaExito.classList.remove('d-none');
-        alertaExito.classList.add('d-flex');
-        form.reset();
-        inputClave.focus();
+        form.submit();
     }
 
     form.addEventListener('submit', (e) => {
         e.preventDefault();
-        ocultarAlertas();
+        ocultarError();
 
         const clave = inputClave.value.trim();
         const descripcion = inputDescripcion.value.trim();
         const precioVacio = inputPrecio.value.trim() === '';
         const existenciasVacias = inputExistencias.value.trim() === '';
 
-        // 1. Validar que Clave y Descripción no estén vacíos (regla de sp_insertar_producto)
         if (!clave && !descripcion) {
             mostrarError('Debes ingresar la Clave y la Descripción del producto antes de agregarlo.');
             inputClave.focus();
@@ -221,7 +220,6 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
-        // 2. Comprobar si faltan Precio y/o Existencias para pedir confirmación
         if (precioVacio || existenciasVacias) {
             let detalle = '';
             if (precioVacio && existenciasVacias) {
@@ -237,14 +235,12 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
-        // 3. Si todos los campos tienen datos, guardar directamente
-        completarYGuardar();
+        completarYEnviar();
     });
 
-    // Si presiona "Sí" en el cuadro de alerta, asigna ceros, muestra éxito y limpia campos
     btnConfirmarSi.addEventListener('click', () => {
         modalConfirmacion.hide();
-        completarYGuardar();
+        completarYEnviar();
     });
 });
 </script>

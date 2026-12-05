@@ -86,7 +86,7 @@ class InventarioDAO:
     # 4. Insertar producto: inventarios.sp_insertar_producto(char, varchar, money, int)
     def insertar_producto(self, clave: str, descripcion: str, precio, existencias) -> bool:
         self._limpiar_error()
-        clave_limpia = (clave or "").strip().upper()
+        clave_limpia = (clave or "").strip()
         desc_limpia = (descripcion or "").strip()
 
         if not clave_limpia or not desc_limpia:
@@ -106,6 +106,13 @@ class InventarioDAO:
                     )
                 conn.commit()
             return True
-        except (PsycopgError, ValueError) as e:
-            self._registrar_error_pg(e, "No se pudo insertar el producto.")
+        except PsycopgError as e:
+            error_pg = str(e)
+            if "productos_pkey" in error_pg or "llave duplicada" in error_pg.lower() or "duplicate key" in error_pg.lower():
+                self.ultimo_error = f"Ya existe un producto registrado con la clave '{clave_limpia}'."
+            else:
+                self._registrar_error_pg(e, "No se pudo insertar el producto.")
+            return False
+        except ValueError:
+            self.ultimo_error = "El precio o las existencias no tienen un formato numérico válido."
             return False
