@@ -116,3 +116,44 @@ class InventarioDAO:
         except ValueError:
             self.ultimo_error = "El precio o las existencias no tienen un formato numérico válido."
             return False
+    
+    # 5. Modificar producto: inventarios.sp_modificar_producto(char, varchar, money, int)
+    def modificar_producto(self, clave: str, descripcion: str, precio, existencias) -> bool:
+        self._limpiar_error()
+        clave_limpia = (clave or "").strip()
+        desc_limpia = (descripcion or "").strip()
+
+        if not clave_limpia or not desc_limpia:
+            self.ultimo_error = "La clave y la descripción son obligatorias."
+            return False
+
+        try:
+            precio_val = 0.0 if precio in (None, "") else float(precio)
+            existencias_val = 0 if existencias in (None, "") else int(existencias)
+
+            if precio_val < 0 or existencias_val < 0:
+                self.ultimo_error = "El precio y las existencias no pueden ser negativos."
+                return False
+
+            with ConexionBD() as bd:
+                conn = bd.obtener_conexion()
+                with conn.cursor() as cur:
+                    cur.execute(
+                        """
+                        CALL inventarios.sp_modificar_producto(
+                            %s::character varying,
+                            %s::character varying,
+                            %s::money,
+                            %s::integer
+                        );
+                        """,
+                        (clave_limpia, desc_limpia, f"{precio_val:.2f}", existencias_val),
+                    )
+                conn.commit()
+            return True
+        except PsycopgError as e:
+            self._registrar_error_pg(e, "No se pudo modificar el producto.")
+            return False
+        except ValueError:
+            self.ultimo_error = "El precio o las existencias no tienen un formato válido."
+            return False

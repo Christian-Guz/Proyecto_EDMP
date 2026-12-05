@@ -84,22 +84,23 @@ def producto_nuevo():
 @app.route("/consultar_editar", methods=["GET", "POST"])
 @login_requerido
 def consultar_editar():
-    clave_buscada = (request.values.get("clave") or "").strip().upper()
+    clave_buscada = (request.values.get("clave") or "").strip()
     producto = None
     error_busqueda = None
 
     if request.method == "POST" and request.form.get("accion") == "guardar":
-        clave_fija = request.form.get("clave", "")
+        clave_fija = (request.form.get("clave") or "").strip()
         descripcion = request.form.get("descripcion", "")
         precio = request.form.get("precio", "")
         existencias = request.form.get("existencias", "")
 
         if dao.modificar_producto(clave_fija, descripcion, precio, existencias):
             flash("Producto actualizado correctamente.", "success")
-            clave_buscada = clave_fija.strip().upper()
+            clave_buscada = clave_fija
             producto = dao.buscar_producto_por_clave(clave_buscada)
         else:
             flash(dao.ultimo_error or "No se pudo actualizar el producto.", "danger")
+            clave_buscada = clave_fija
             producto = dao.buscar_producto_por_clave(clave_fija)
 
     elif clave_buscada:
@@ -114,7 +115,6 @@ def consultar_editar():
         producto=producto,
         error_busqueda=error_busqueda,
     )
-
 
 @app.route("/eliminar_producto", methods=["GET", "POST"])
 @login_requerido
