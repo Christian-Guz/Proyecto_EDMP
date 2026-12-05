@@ -35,123 +35,22 @@ class InventarioDAO:
             self._registrar_error_pg(e, "El usuario o la contraseña no son correctos")
             return None
 
-    # 2. Listado directo de inventarios.productos
-    def obtener_productos(self) -> list[dict]:
-        self._limpiar_error()
-        try:
-            with ConexionBD() as bd:
-                with bd.obtener_conexion().cursor() as cur:
-                    cur.execute(
-                        """
-                        SELECT clave, descripcion, precio, existencias
-                        FROM inventarios.productos
-                        ORDER BY clave ASC;
-                        """
-                    )
-                    return cur.fetchall()
-        except PsycopgError as e:
-            self._registrar_error_pg(e, "Error al consultar los productos.")
-            return []
+        # 2. Listado directo de inventarios.productos
+        def obtener_productos(self) -> list[dict]:
+            self._limpiar_error()
+            try:
+                with ConexionBD() as bd:
+                    with bd.obtener_conexion().cursor() as cur:
+                        cur.execute(
+                            """
+                            SELECT clave, descripcion, precio, existencias
+                            FROM inventarios.productos
+                            ORDER BY clave ASC;
+                            """
+                        )
+                        return cur.fetchall()
+            except PsycopgError as e:
+                self._registrar_error_pg(e, "Error al consultar los productos.")
+                return []
 
-    # 3. Buscar producto por clave: inventarios.fn_buscar_producto(character)
-    def buscar_producto_por_clave(self, clave: str) -> dict | None:
-        self._limpiar_error()
-        clave_limpia = (clave or "").strip().upper()
-        if not clave_limpia:
-            self.ultimo_error = "La clave del producto es obligatoria."
-            return None
-
-        try:
-            with ConexionBD() as bd:
-                with bd.obtener_conexion().cursor() as cur:
-                    cur.execute(
-                        """
-                        SELECT clave, descripcion, precio, existencias
-                        FROM inventarios.fn_buscar_producto(%s);
-                        """,
-                        (clave_limpia,),
-                    )
-                    fila = cur.fetchone()
-                    if fila:
-                        fila["clave"] = (fila["clave"] or "").strip()
-                    return fila
-        except PsycopgError as e:
-            self._registrar_error_pg(e, "Error al buscar el producto.")
-            return None
-
-    # 4. Insertar producto: inventarios.sp_insertar_producto(char, varchar, money, int)
-    def insertar_producto(self, clave: str, descripcion: str, precio, existencias) -> bool:
-        self._limpiar_error()
-        clave_limpia = (clave or "").strip().upper()
-        desc_limpia = (descripcion or "").strip()
-
-        if not clave_limpia or not desc_limpia:
-            self.ultimo_error = "La clave y la descripción son obligatorias."
-            return False
-
-        precio_val = 0 if precio in (None, "") else precio
-        existencias_val = 0 if existencias in (None, "") else int(existencias)
-
-        try:
-            with ConexionBD() as bd:
-                conn = bd.obtener_conexion()
-                with conn.cursor() as cur:
-                    cur.execute(
-                        "CALL inventarios.sp_insertar_producto(%s, %s, %s, %s);",
-                        (clave_limpia, desc_limpia, precio_val, existencias_val),
-                    )
-                conn.commit()
-            return True
-        except (PsycopgError, ValueError) as e:
-            self._registrar_error_pg(e, "No se pudo insertar el producto.")
-            return False
-
-    # 5. Modificar producto: inventarios.sp_modificar_producto(char, varchar, money, int)
-    def modificar_producto(self, clave: str, descripcion: str, precio, existencias) -> bool:
-        self._limpiar_error()
-        clave_limpia = (clave or "").strip().upper()
-        desc_limpia = (descripcion or "").strip()
-
-        if not clave_limpia or not desc_limpia:
-            self.ultimo_error = "La clave y la descripción son obligatorias."
-            return False
-
-        precio_val = 0 if precio in (None, "") else precio
-        existencias_val = 0 if existencias in (None, "") else int(existencias)
-
-        try:
-            with ConexionBD() as bd:
-                conn = bd.obtener_conexion()
-                with conn.cursor() as cur:
-                    cur.execute(
-                        "CALL inventarios.sp_modificar_producto(%s, %s, %s, %s);",
-                        (clave_limpia, desc_limpia, precio_val, existencias_val),
-                    )
-                conn.commit()
-            return True
-        except (PsycopgError, ValueError) as e:
-            self._registrar_error_pg(e, "No se pudo modificar el producto.")
-            return False
-
-    # 6. Eliminar producto: inventarios.sp_eliminar_producto(character)
-    def eliminar_producto(self, clave: str) -> bool:
-        self._limpiar_error()
-        clave_limpia = (clave or "").strip().upper()
-
-        if not clave_limpia:
-            self.ultimo_error = "La clave del producto es obligatoria."
-            return False
-
-        try:
-            with ConexionBD() as bd:
-                conn = bd.obtener_conexion()
-                with conn.cursor() as cur:
-                    cur.execute(
-                        "CALL inventarios.sp_eliminar_producto(%s);",
-                        (clave_limpia,),
-                    )
-                conn.commit()
-            return True
-        except PsycopgError as e:
-            self._registrar_error_pg(e, "No se pudo eliminar el producto.")
-            return False
+    
