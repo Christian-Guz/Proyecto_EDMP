@@ -178,3 +178,17 @@ body {
     color: rgb(255, 255, 255);
     box-shadow: 0 6px 18px -4px rgba(220, 53, 69, 0.45);
 }
+
+/* Botón derecho en grupos de entrada (ej. mostrar contraseña) */
+.custom-input-addon-right {
+    background-color: rgb(30, 27, 43);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-left: none;
+    color: rgb(185, 158, 252);
+    border-radius: 0 10px 10px 0;
+}
+
+.custom-input-addon-right:hover {
+    background-color: rgb(38, 34, 54);
+    color: rgb(243, 240, 255);
+}
