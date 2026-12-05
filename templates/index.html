@@ -1,0 +1,73 @@
+{% extends 'base.html' %}
+
+{% block title %}Inicio - Gestión de Almacén{% endblock %}
+
+{% block content %}
+    <!-- Presentación de Bienvenida -->
+    <section class="text-center mb-5 hero-section mx-auto">
+        <span class="badge rounded-pill custom-badge mb-3 px-3 py-2">Sistema de Inventario</span>
+        <h1 class="display-5 fw-bold text-white mb-3">
+            Consulta y Almacenado de Productos
+        </h1>
+        <p class="lead text-secondary mx-auto" style="max-width: 680px;">
+            Bienvenido a la plataforma de <span class="brand-highlight">Product Control</span> centralizada en la gestión de inventarios. Aquí podrás supervisar existencias, incorporar nuevos artículos y mantén actualizado tu catálogo de forma ágil y segura.
+        </p>
+    </section>
+
+    <!-- Cuadros de Opciones de Ejecución -->
+    <section class="row g-4 justify-content-center">
+        
+        <!-- Opción 1: Productos -->
+        <div class="col-12 col-sm-6 col-lg-3">
+            <a href="{{ url_for('productos') }}" class="card option-card h-100 text-decoration-none p-4 text-center">
+                <div class="icon-wrapper mx-auto mb-3">
+                    <i class="bi bi-boxes"></i>
+                </div>
+                <h2 class="h5 fw-semibold text-white mb-2">Productos</h2>
+                <p class="small text-secondary mb-0">
+                    Consulta el listado general, existencias y detalles del almacén.
+                </p>
+            </a>
+        </div>
+
+        <!-- Opción 2: Producto Nuevo -->
+        <div class="col-12 col-sm-6 col-lg-3">
+            <a href="{{ url_for('producto_nuevo') }}" class="card option-card h-100 text-decoration-none p-4 text-center">
+                <div class="icon-wrapper mx-auto mb-3">
+                    <i class="bi bi-plus-circle"></i>
+                </div>
+                <h2 class="h5 fw-semibold text-white mb-2">Producto Nuevo</h2>
+                <p class="small text-secondary mb-0">
+                    Registra e ingresa nuevos artículos al sistema de inventario.
+                </p>
+            </a>
+        </div>
+
+        <!-- Opción 3: Editar Producto -->
+        <div class="col-12 col-sm-6 col-lg-3">
+            <a href="{{ url_for('consultar_editar') }}" class="card option-card h-100 text-decoration-none p-4 text-center">
+                <div class="icon-wrapper mx-auto mb-3">
+                    <i class="bi bi-pencil-square"></i>
+                </div>
+                <h2 class="h5 fw-semibold text-white mb-2">Consultar/Editar</h2>
+                <p class="small text-secondary mb-0">
+                    Consulta un producto y modifica su precio, cantidad o especificaciones existentes.
+                </p>
+            </a>
+        </div>
+
+        <!-- Opción 4: Eliminar Producto -->
+        <div class="col-12 col-sm-6 col-lg-3">
+            <a href="{{ url_for('eliminar') }}" class="card option-card h-100 text-decoration-none p-4 text-center">
+                <div class="icon-wrapper mx-auto mb-3">
+                    <i class="bi bi-trash3"></i>
+                </div>
+                <h2 class="h5 fw-semibold text-white mb-2">Eliminar Producto</h2>
+                <p class="small text-secondary mb-0">
+                    Da de baja artículos descontinuados o sin existencias.
+                </p>
+            </a>
+        </div>
+
+    </section>
+{% endblock %}

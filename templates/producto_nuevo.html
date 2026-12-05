@@ -1,0 +1,251 @@
+{% extends 'base.html' %}
+
+{% block title %}Ingreso de Productos - PC | ProductControl{% endblock %}
+
+{% block content %}
+    <!-- Encabezado del apartado -->
+    <section class="text-center mb-5 hero-section mx-auto">
+        <span class="badge rounded-pill custom-badge mb-3 px-3 py-2">Alta de Productos</span>
+        <h1 class="display-5 fw-bold text-white mb-3">
+            Ingreso de Productos
+        </h1>
+        <p class="lead text-secondary mx-auto" style="max-width: 680px;">
+            Registra nuevos artículos en este catálogo. Completa los datos con la información requerida de los valores iniciales del producto.
+        </p>
+    </section>
+
+    <!-- Formulario de captura -->
+    <section class="row justify-content-center">
+        <div class="col-12 col-lg-8 col-xl-7">
+            <div class="catalog-panel rounded-4 p-4 p-md-5">
+                <div class="d-flex align-items-center gap-2 mb-4 pb-3 border-bottom border-secondary border-opacity-15">
+                    <i class="bi bi-plus-circle-fill text-accent fs-5"></i>
+                    <h2 class="h6 fw-semibold text-white mb-0">Datos del Nuevo Producto</h2>
+                </div>
+
+                <!-- Alertas dinámicas en pantalla -->
+                <div id="alerta-error" class="alert alert-danger d-none align-items-center gap-2 border-0 mb-4" role="alert">
+                    <i class="bi bi-exclamation-triangle-fill fs-5"></i>
+                    <span id="alerta-error-texto"></span>
+                </div>
+
+                <div id="alerta-exito" class="alert alert-success d-none align-items-center gap-2 border-0 mb-4" role="alert">
+                    <i class="bi bi-check-circle-fill fs-5"></i>
+                    <span>Producto agregado correctamente.</span>
+                </div>
+
+                <form id="form-nuevo-producto" method="POST" action="#" novalidate>
+                    <div class="row g-3">
+                        <!-- Clave (character(6) NOT NULL) -->
+                        <div class="col-12 col-md-4">
+                            <label for="clave" class="form-label text-white small fw-semibold">
+                                Clave <span class="text-accent">*</span>
+                            </label>
+                            <input
+                                type="text"
+                                class="form-control custom-input font-monospace text-uppercase"
+                                id="clave"
+                                name="clave"
+                                maxlength="6"
+                                placeholder="Ej. PRD001"
+                                autocomplete="off"
+                            >
+                            <div class="form-text text-secondary small">Máximo 6 caracteres.</div>
+                        </div>
+
+                        <!-- Descripción (character varying(80) NOT NULL) -->
+                        <div class="col-12 col-md-8">
+                            <label for="descripcion" class="form-label text-white small fw-semibold">
+                                Descripción <span class="text-accent">*</span>
+                            </label>
+                            <input
+                                type="text"
+                                class="form-control custom-input"
+                                id="descripcion"
+                                name="descripcion"
+                                maxlength="80"
+                                placeholder="Nombre o especificaciones del producto"
+                                autocomplete="off"
+                            >
+                            <div class="form-text text-secondary small">Máximo 80 caracteres.</div>
+                        </div>
+
+                        <!-- Precio (money NOT NULL DEFAULT 0) -->
+                        <div class="col-12 col-md-6">
+                            <label for="precio" class="form-label text-white small fw-semibold">
+                                Precio
+                            </label>
+                            <div class="input-group">
+                                <span class="input-group-text custom-input-addon">$</span>
+                                <input
+                                    type="number"
+                                    class="form-control custom-input font-monospace"
+                                    id="precio"
+                                    name="precio"
+                                    min="0"
+                                    step="0.01"
+                                    placeholder="0.00"
+                                >
+                            </div>
+                        </div>
+
+                        <!-- Existencias (integer NOT NULL DEFAULT 0) -->
+                        <div class="col-12 col-md-6">
+                            <label for="existencias" class="form-label text-white small fw-semibold">
+                                Existencias
+                            </label>
+                            <input
+                                type="number"
+                                class="form-control custom-input font-monospace"
+                                id="existencias"
+                                name="existencias"
+                                min="0"
+                                step="1"
+                                placeholder="0"
+                            >
+                        </div>
+                    </div>
+
+                    <!-- Botones de acción -->
+                    <div class="d-flex flex-column flex-sm-row justify-content-end gap-2 mt-4 pt-3 border-top border-secondary border-opacity-15">
+                        <a href="{{ url_for('home') }}" class="btn btn-outline-secondary px-4">
+                            Cancelar
+                        </a>
+                        <button type="submit" id="btn-agregar" class="btn btn-accent px-4 fw-semibold">
+                            <i class="bi bi-plus-lg me-1"></i> Agregar
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </section>
+
+    <!-- Modal de confirmación para valores automáticos en 0 -->
+    <div class="modal fade" id="modalValoresCero" tabindex="-1" aria-labelledby="modalValoresCeroLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content custom-modal border-secondary border-opacity-25">
+                <div class="modal-header border-secondary border-opacity-15">
+                    <h5 class="modal-title text-white fw-semibold d-flex align-items-center gap-2" id="modalValoresCeroLabel">
+                        <i class="bi bi-question-circle-fill text-accent"></i>
+                        Asignación automática en 0
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body text-secondary" id="modal-cero-mensaje">
+                    <!-- Mensaje dinámico según los campos vacíos -->
+                </div>
+                <div class="modal-footer border-secondary border-opacity-15">
+                    <button type="button" class="btn btn-outline-secondary px-4" data-bs-dismiss="modal" id="btn-confirmar-no">
+                        No
+                    </button>
+                    <button type="button" class="btn btn-accent px-4 fw-semibold" id="btn-confirmar-si">
+                        Sí
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const form = document.getElementById('form-nuevo-producto');
+    const inputClave = document.getElementById('clave');
+    const inputDescripcion = document.getElementById('descripcion');
+    const inputPrecio = document.getElementById('precio');
+    const inputExistencias = document.getElementById('existencias');
+
+    const alertaError = document.getElementById('alerta-error');
+    const alertaErrorTexto = document.getElementById('alerta-error-texto');
+    const alertaExito = document.getElementById('alerta-exito');
+
+    const modalEl = document.getElementById('modalValoresCero');
+    const modalMensaje = document.getElementById('modal-cero-mensaje');
+    const modalConfirmacion = new bootstrap.Modal(modalEl);
+    const btnConfirmarSi = document.getElementById('btn-confirmar-si');
+
+    function ocultarAlertas() {
+        alertaError.classList.add('d-none');
+        alertaError.classList.remove('d-flex');
+        alertaExito.classList.add('d-none');
+        alertaExito.classList.remove('d-flex');
+    }
+
+    function mostrarError(mensaje) {
+        ocultarAlertas();
+        alertaErrorTexto.textContent = mensaje;
+        alertaError.classList.remove('d-none');
+        alertaError.classList.add('d-flex');
+    }
+
+    function completarYGuardar() {
+        if (inputPrecio.value.trim() === '') {
+            inputPrecio.value = '0';
+        }
+        if (inputExistencias.value.trim() === '') {
+            inputExistencias.value = '0';
+        }
+
+        // Vista previa de diseño (cuando conectes Flask/pgAdmin4, aquí se enviará el formulario al backend)
+        ocultarAlertas();
+        alertaExito.classList.remove('d-none');
+        alertaExito.classList.add('d-flex');
+        form.reset();
+        inputClave.focus();
+    }
+
+    form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        ocultarAlertas();
+
+        const clave = inputClave.value.trim();
+        const descripcion = inputDescripcion.value.trim();
+        const precioVacio = inputPrecio.value.trim() === '';
+        const existenciasVacias = inputExistencias.value.trim() === '';
+
+        // 1. Validar que Clave y Descripción no estén vacíos (regla de sp_insertar_producto)
+        if (!clave && !descripcion) {
+            mostrarError('Debes ingresar la Clave y la Descripción del producto antes de agregarlo.');
+            inputClave.focus();
+            return;
+        }
+        if (!clave) {
+            mostrarError('El campo Clave es obligatorio.');
+            inputClave.focus();
+            return;
+        }
+        if (!descripcion) {
+            mostrarError('El campo Descripción es obligatorio.');
+            inputDescripcion.focus();
+            return;
+        }
+
+        // 2. Comprobar si faltan Precio y/o Existencias para pedir confirmación
+        if (precioVacio || existenciasVacias) {
+            let detalle = '';
+            if (precioVacio && existenciasVacias) {
+                detalle = 'No ingresaste <strong>precio</strong> ni <strong>existencias</strong>, por lo que se asignarán automáticamente como <strong>precio 0</strong> y <strong>existencias 0</strong>.';
+            } else if (precioVacio) {
+                detalle = 'No ingresaste el <strong>precio</strong>, por lo que se asignará automáticamente como <strong>precio 0</strong>.';
+            } else {
+                detalle = 'No ingresaste las <strong>existencias</strong>, por lo que se asignarán automáticamente como <strong>existencias 0</strong>.';
+            }
+
+            modalMensaje.innerHTML = `${detalle}<br><br>¿Deseas continuar con el registro del producto?`;
+            modalConfirmacion.show();
+            return;
+        }
+
+        // 3. Si todos los campos tienen datos, guardar directamente
+        completarYGuardar();
+    });
+
+    // Si presiona "Sí" en el cuadro de alerta, asigna ceros, muestra éxito y limpia campos
+    btnConfirmarSi.addEventListener('click', () => {
+        modalConfirmacion.hide();
+        completarYGuardar();
+    });
+});
+</script>
+{% endblock %}

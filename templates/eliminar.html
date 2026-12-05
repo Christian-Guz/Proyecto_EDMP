@@ -1,0 +1,263 @@
+{% extends 'base.html' %}
+
+{% block title %}Eliminación de Producto - PC | ProductControl{% endblock %}
+
+{% block content %}
+    <!-- Encabezado del apartado -->
+    <section class="text-center mb-5 hero-section mx-auto">
+        <span class="badge rounded-pill custom-badge mb-3 px-3 py-2">
+            Eliminación
+        </span>
+        <h1 class="display-5 fw-bold text-white mb-3">
+            Eliminación de Producto
+        </h1>
+        <p class="lead text-secondary mx-auto" style="max-width: 680px;">
+            En este apartado se podrán dar de baja productos dentro del almacén mediante su clave, verificando sus datos en pantalla y confirmando su eliminación permanente del inventario.
+        </p>
+    </section>
+
+    <section class="row justify-content-center">
+        <div class="col-12 col-lg-8 col-xl-7">
+
+            <!-- Tarjeta 1: Búsqueda por clave (permanece visible en todo momento) -->
+            <div class="catalog-panel rounded-4 p-4 p-md-5 mb-4">
+                <div class="d-flex align-items-center gap-2 mb-3 pb-2 border-bottom border-secondary border-opacity-15">
+                    <i class="bi bi-search text-accent fs-5"></i>
+                    <h2 class="h6 fw-semibold text-white mb-0">Búsqueda de Producto a Eliminar</h2>
+                </div>
+
+                <!-- Alerta si la clave está vacía o no existe -->
+                <div id="alerta-busqueda-eliminar" class="alert alert-danger d-none align-items-center gap-2 border-0 mb-3" role="alert">
+                    <i class="bi bi-exclamation-circle-fill fs-5"></i>
+                    <span id="alerta-busqueda-eliminar-texto"></span>
+                </div>
+
+                <!-- Alerta de confirmación tras eliminar -->
+                <div id="alerta-eliminado-exito" class="alert alert-success d-none align-items-center gap-2 border-0 mb-3" role="alert">
+                    <i class="bi bi-check-circle-fill fs-5"></i>
+                    <span>Producto eliminado correctamente.</span>
+                </div>
+
+                <form id="form-buscar-eliminar" method="GET" action="#" novalidate>
+                    <label for="eliminar_buscar_clave" class="form-label text-secondary small mb-2">
+                        Ingresa el código del producto que deseas eliminar
+                    </label>
+                    <input
+                        type="text"
+                        class="form-control custom-input font-monospace text-uppercase"
+                        id="eliminar_buscar_clave"
+                        name="clave"
+                        maxlength="6"
+                        value="{{ clave_buscada|default('') }}"
+                        placeholder="Ej. PRD001"
+                        autocomplete="off"
+                    >
+                    <div class="d-flex justify-content-end mt-3">
+                        <button type="submit" id="btn-buscar-eliminar" class="btn btn-accent px-4 fw-semibold">
+                            <i class="bi bi-search me-1"></i> Buscar
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Tarjeta 2: Datos en texto fijo del producto encontrado y botón Eliminar -->
+            <div id="panel-producto-eliminar" class="catalog-panel rounded-4 p-4 p-md-5 {{ '' if producto else 'd-none' }}">
+                <div class="d-flex justify-content-between align-items-center mb-4 pb-3 border-bottom border-secondary border-opacity-15">
+                    <div class="d-flex align-items-center gap-2">
+                        <i class="bi bi-box-seam-fill text-accent fs-5"></i>
+                        <h2 class="h6 fw-semibold text-white mb-0">Datos del Producto</h2>
+                    </div>
+                    <span class="badge rounded-pill custom-badge px-3 py-1">Texto fijo</span>
+                </div>
+
+                <div class="row g-3">
+                    <div class="col-12 col-md-4">
+                        <div class="readonly-field p-3 rounded-3">
+                            <span class="d-block text-secondary small mb-1">Clave</span>
+                            <span id="del-view-clave" class="fw-semibold font-monospace text-accent-soft fs-5">
+                                {{ producto.clave if producto else '' }}
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="col-12 col-md-8">
+                        <div class="readonly-field p-3 rounded-3">
+                            <span class="d-block text-secondary small mb-1">Descripción</span>
+                            <span id="del-view-descripcion" class="fw-medium text-white">
+                                {{ producto.descripcion if producto else '' }}
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="col-12 col-md-6">
+                        <div class="readonly-field p-3 rounded-3">
+                            <span class="d-block text-secondary small mb-1">Precio</span>
+                            <span id="del-view-precio" class="fw-semibold font-monospace text-white fs-5">
+                                {{ producto.precio if producto else '' }}
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="col-12 col-md-6">
+                        <div class="readonly-field p-3 rounded-3">
+                            <span class="d-block text-secondary small mb-1">Existencias</span>
+                            <span id="del-view-existencias" class="fw-semibold font-monospace text-white fs-5">
+                                {{ producto.existencias if producto else '' }}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Formulario / Acción de eliminación -->
+                <form id="form-confirmar-eliminar" method="POST" action="#" class="mt-4 pt-3 border-top border-secondary border-opacity-15">
+                    <input type="hidden" id="del-clave-hidden" name="clave" value="{{ producto.clave if producto else '' }}">
+                    <div class="d-flex justify-content-end">
+                        <button type="button" id="btn-eliminar" class="btn btn-danger-soft px-4 fw-semibold">
+                            <i class="bi bi-trash3 me-1"></i> Eliminar
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+        </div>
+    </section>
+
+    <!-- Modal de confirmación de eliminación -->
+    <div class="modal fade" id="modalConfirmarEliminar" tabindex="-1" aria-labelledby="modalConfirmarEliminarLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content custom-modal border-secondary border-opacity-25">
+                <div class="modal-header border-secondary border-opacity-15">
+                    <h5 class="modal-title text-white fw-semibold d-flex align-items-center gap-2" id="modalConfirmarEliminarLabel">
+                        <i class="bi bi-exclamation-triangle-fill text-danger"></i>
+                        Confirmar baja de producto
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body text-secondary">
+                    <p class="mb-2 text-white fw-medium">¿Seguro que desea eliminar este producto?</p>
+                    <p class="small mb-0">
+                        Se eliminará permanentemente el registro con clave <strong id="modal-clave-producto" class="font-monospace text-accent-soft"></strong> del catálogo.
+                    </p>
+                </div>
+                <div class="modal-footer border-secondary border-opacity-15">
+                    <button type="button" class="btn btn-outline-secondary px-4" data-bs-dismiss="modal" id="btn-eliminar-no">
+                        No
+                    </button>
+                    <button type="button" class="btn btn-danger px-4 fw-semibold" id="btn-eliminar-si">
+                        Sí
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    // Catálogo temporal de prueba visual mientras se conecta pgAdmin4 / PostgreSQL
+    const catalogoDemo = {
+        'PRD001': { clave: 'PRD001', descripcion: 'Teclado Mecánico RGB Switch Azul', precio: 850.00, existencias: 15 },
+        'PRD002': { clave: 'PRD002', descripcion: 'Mouse Inalámbrico Ergonómico', precio: 420.50, existencias: 28 },
+        'PRD003': { clave: 'PRD003', descripcion: 'Monitor 24 Pulgadas Full HD IPS', precio: 3199.00, existencias: 7 }
+    };
+
+    const formBuscar = document.getElementById('form-buscar-eliminar');
+    const inputBuscarClave = document.getElementById('eliminar_buscar_clave');
+    const alertaBusqueda = document.getElementById('alerta-busqueda-eliminar');
+    const alertaBusquedaTexto = document.getElementById('alerta-busqueda-eliminar-texto');
+    const alertaEliminadoExito = document.getElementById('alerta-eliminado-exito');
+
+    const panelProducto = document.getElementById('panel-producto-eliminar');
+    const viewClave = document.getElementById('del-view-clave');
+    const viewDescripcion = document.getElementById('del-view-descripcion');
+    const viewPrecio = document.getElementById('del-view-precio');
+    const viewExistencias = document.getElementById('del-view-existencias');
+    const claveHidden = document.getElementById('del-clave-hidden');
+    const btnEliminar = document.getElementById('btn-eliminar');
+
+    const modalEl = document.getElementById('modalConfirmarEliminar');
+    const modalClaveProducto = document.getElementById('modal-clave-producto');
+    const modalEliminar = new bootstrap.Modal(modalEl);
+    const btnEliminarSi = document.getElementById('btn-eliminar-si');
+
+    let productoSeleccionado = null;
+
+    function ocultarAlertas() {
+        alertaBusqueda.classList.add('d-none');
+        alertaBusqueda.classList.remove('d-flex');
+        alertaEliminadoExito.classList.add('d-none');
+        alertaEliminadoExito.classList.remove('d-flex');
+    }
+
+    function mostrarErrorBusqueda(texto) {
+        ocultarAlertas();
+        alertaBusquedaTexto.textContent = texto;
+        alertaBusqueda.classList.remove('d-none');
+        alertaBusqueda.classList.add('d-flex');
+    }
+
+    function formatearMoneda(valor) {
+        const numero = parseFloat(valor) || 0;
+        return `$${numero.toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    }
+
+    // 1. Buscar producto por clave (sin ocultar el buscador por si cambia de opinión)
+    formBuscar.addEventListener('submit', (e) => {
+        e.preventDefault();
+        ocultarAlertas();
+
+        const clave = inputBuscarClave.value.trim().toUpperCase();
+        inputBuscarClave.value = clave;
+
+        if (!clave) {
+            panelProducto.classList.add('d-none');
+            productoSeleccionado = null;
+            mostrarErrorBusqueda('La clave del producto es obligatoria para realizar la búsqueda.');
+            inputBuscarClave.focus();
+            return;
+        }
+
+        const encontrado = catalogoDemo[clave];
+        if (!encontrado) {
+            panelProducto.classList.add('d-none');
+            productoSeleccionado = null;
+            mostrarErrorBusqueda('Producto no encontrado');
+            return;
+        }
+
+        productoSeleccionado = encontrado;
+        claveHidden.value = encontrado.clave;
+        viewClave.textContent = encontrado.clave;
+        viewDescripcion.textContent = encontrado.descripcion;
+        viewPrecio.textContent = formatearMoneda(encontrado.precio);
+        viewExistencias.textContent = encontrado.existencias;
+
+        panelProducto.classList.remove('d-none');
+    });
+
+    // 2. Abrir cuadro de confirmación al presionar Eliminar
+    btnEliminar.addEventListener('click', () => {
+        if (!productoSeleccionado) return;
+        modalClaveProducto.textContent = productoSeleccionado.clave;
+        modalEliminar.show();
+    });
+
+    // 3. Si presiona "Sí", ejecuta la baja; si presiona "No", el modal se cierra y conserva los datos en pantalla
+    btnEliminarSi.addEventListener('click', () => {
+        modalEliminar.hide();
+        if (!productoSeleccionado) return;
+
+        delete catalogoDemo[productoSeleccionado.clave];
+        productoSeleccionado = null;
+
+        panelProducto.classList.add('d-none');
+        ocultarAlertas();
+        alertaEliminadoExito.classList.remove('d-none');
+        alertaEliminadoExito.classList.add('d-flex');
+        inputBuscarClave.value = '';
+        inputBuscarClave.focus();
+    });
+});
+</script>
+{% endblock %}

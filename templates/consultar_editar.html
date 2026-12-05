@@ -1,0 +1,437 @@
+{% extends 'base.html' %}
+
+{% block title %}Consulta y Edición de Producto - PC | ProductControl{% endblock %}
+
+{% block content %}
+    <!-- Encabezado del apartado -->
+    <section class="text-center mb-5 hero-section mx-auto">
+        <span class="badge rounded-pill custom-badge mb-3 px-3 py-2">
+            Cosulta y Edición
+        </span>
+        <h1 class="display-5 fw-bold text-white mb-3">
+            Consulta y Edición de Producto
+        </h1>
+        <p class="lead text-secondary mx-auto" style="max-width: 680px;">
+            Localiza productos específicos mediante su clave única y actualiza su descripción, precio o existencias de forma controlada.
+        </p>
+    </section>
+
+    <section class="row justify-content-center">
+        <div class="col-12 col-lg-8 col-xl-7">
+
+            <!-- Tarjeta 1: Búsqueda por clave (siempre visible para consultar otro producto) -->
+            <div class="catalog-panel rounded-4 p-4 p-md-5 mb-4">
+                <div class="d-flex align-items-center gap-2 mb-3 pb-2 border-bottom border-secondary border-opacity-15">
+                    <i class="bi bi-search text-accent fs-5"></i>
+                    <h2 class="h6 fw-semibold text-white mb-0">Búsqueda por Clave</h2>
+                </div>
+
+                <!-- Alerta si el campo clave está vacío o no existe el producto -->
+                <div id="alerta-busqueda" class="alert alert-danger d-none align-items-center gap-2 border-0 mb-3" role="alert">
+                    <i class="bi bi-exclamation-circle-fill fs-5"></i>
+                    <span id="alerta-busqueda-texto"></span>
+                </div>
+
+                <form id="form-buscar-producto" method="GET" action="#" novalidate>
+                    <label for="buscar_clave" class="form-label text-secondary small mb-2">
+                        ¿Buscas un producto en particular? Ingresa su clave para consultarlo
+                    </label>
+                    <input
+                        type="text"
+                        class="form-control custom-input font-monospace text-uppercase"
+                        id="buscar_clave"
+                        name="clave"
+                        maxlength="6"
+                        value="{{ clave_buscada|default('') }}"
+                        placeholder="Ej. PRD001"
+                        autocomplete="off"
+                    >
+                    <div class="d-flex justify-content-end mt-3">
+                        <button type="submit" id="btn-consultar" class="btn btn-accent px-4 fw-semibold">
+                            <i class="bi bi-search me-1"></i> Consultar
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Tarjeta 2: Resultado de Consulta / Formulario de Edición -->
+            <div id="panel-producto" class="catalog-panel rounded-4 p-4 p-md-5 {{ '' if producto else 'd-none' }}">
+                <div class="d-flex justify-content-between align-items-center mb-4 pb-3 border-bottom border-secondary border-opacity-15">
+                    <div class="d-flex align-items-center gap-2">
+                        <i id="icono-estado-panel" class="bi bi-box-seam-fill text-accent fs-5"></i>
+                        <h2 id="titulo-estado-panel" class="h6 fw-semibold text-white mb-0">Detalle del Producto</h2>
+                    </div>
+                    <span id="badge-modo" class="badge rounded-pill custom-badge px-3 py-1">Solo lectura</span>
+                </div>
+
+                <!-- Alertas de validación y guardado en modo edición -->
+                <div id="alerta-edicion-error" class="alert alert-danger d-none align-items-center gap-2 border-0 mb-4" role="alert">
+                    <i class="bi bi-exclamation-triangle-fill fs-5"></i>
+                    <span id="alerta-edicion-error-texto"></span>
+                </div>
+
+                <div id="alerta-edicion-exito" class="alert alert-success d-none align-items-center gap-2 border-0 mb-4" role="alert">
+                    <i class="bi bi-check-circle-fill fs-5"></i>
+                    <span>Producto actualizado correctamente.</span>
+                </div>
+
+                <!-- Vista A: Datos consultados en pantalla (antes de presionar Editar) -->
+                <div id="vista-lectura">
+                    <div class="row g-3">
+                        <div class="col-12 col-md-4">
+                            <div class="readonly-field p-3 rounded-3">
+                                <span class="d-block text-secondary small mb-1">Clave</span>
+                                <span id="view-clave" class="fw-semibold font-monospace text-accent-soft fs-5">
+                                    {{ producto.clave if producto else '' }}
+                                </span>
+                            </div>
+                        </div>
+
+                        <div class="col-12 col-md-8">
+                            <div class="readonly-field p-3 rounded-3">
+                                <span class="d-block text-secondary small mb-1">Descripción</span>
+                                <span id="view-descripcion" class="fw-medium text-white">
+                                    {{ producto.descripcion if producto else '' }}
+                                </span>
+                            </div>
+                        </div>
+
+                        <div class="col-12 col-md-6">
+                            <div class="readonly-field p-3 rounded-3">
+                                <span class="d-block text-secondary small mb-1">Precio</span>
+                                <span id="view-precio" class="fw-semibold font-monospace text-white fs-5">
+                                    {{ producto.precio if producto else '' }}
+                                </span>
+                            </div>
+                        </div>
+
+                        <div class="col-12 col-md-6">
+                            <div class="readonly-field p-3 rounded-3">
+                                <span class="d-block text-secondary small mb-1">Existencias</span>
+                                <span id="view-existencias" class="fw-semibold font-monospace text-white fs-5">
+                                    {{ producto.existencias if producto else '' }}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-end mt-4 pt-3 border-top border-secondary border-opacity-15">
+                        <button type="button" id="btn-editar" class="btn btn-accent px-4 fw-semibold">
+                            <i class="bi bi-pencil-square me-1"></i> Editar
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Vista B: Formulario de Edición (clave fija, demás campos editables) -->
+                <form id="form-editar-producto" class="d-none" method="POST" action="#" novalidate>
+                    <input type="hidden" id="edit-clave-hidden" name="clave" value="{{ producto.clave if producto else '' }}">
+
+                    <div class="row g-3">
+                        <!-- Clave fija (no editable, llave primaria p_clave) -->
+                        <div class="col-12 col-md-4">
+                            <label class="form-label text-white small fw-semibold">
+                                Clave <span class="text-secondary fw-normal">(Fija)</span>
+                            </label>
+                            <div id="edit-clave-fija" class="readonly-field custom-input-locked font-monospace fw-semibold text-accent-soft">
+                                {{ producto.clave if producto else '' }}
+                            </div>
+                        </div>
+
+                        <!-- Descripción editable (character varying(80) NOT NULL) -->
+                        <div class="col-12 col-md-8">
+                            <label for="edit-descripcion" class="form-label text-white small fw-semibold">
+                                Descripción <span class="text-accent">*</span>
+                            </label>
+                            <input
+                                type="text"
+                                class="form-control custom-input"
+                                id="edit-descripcion"
+                                name="descripcion"
+                                maxlength="80"
+                                placeholder="Nombre o especificaciones del producto"
+                                autocomplete="off"
+                            >
+                        </div>
+
+                        <!-- Precio editable (money NOT NULL) -->
+                        <div class="col-12 col-md-6">
+                            <label for="edit-precio" class="form-label text-white small fw-semibold">
+                                Precio
+                            </label>
+                            <div class="input-group">
+                                <span class="input-group-text custom-input-addon">$</span>
+                                <input
+                                    type="number"
+                                    class="form-control custom-input font-monospace"
+                                    id="edit-precio"
+                                    name="precio"
+                                    min="0"
+                                    step="0.01"
+                                    placeholder="0.00"
+                                >
+                            </div>
+                            <div class="form-text text-secondary small">Si se deja vacío, se asignará 0.</div>
+                        </div>
+
+                        <!-- Existencias editables (integer NOT NULL) -->
+                        <div class="col-12 col-md-6">
+                            <label for="edit-existencias" class="form-label text-white small fw-semibold">
+                                Existencias
+                            </label>
+                            <input
+                                type="number"
+                                class="form-control custom-input font-monospace"
+                                id="edit-existencias"
+                                name="existencias"
+                                min="0"
+                                step="1"
+                                placeholder="0"
+                            >
+                            <div class="form-text text-secondary small">Si se deja vacío, se asignará 0.</div>
+                        </div>
+                    </div>
+
+                    <div class="d-flex flex-column flex-sm-row justify-content-end gap-2 mt-4 pt-3 border-top border-secondary border-opacity-15">
+                        <button type="button" id="btn-cancelar-edicion" class="btn btn-outline-secondary px-4">
+                            Cancelar
+                        </button>
+                        <button type="submit" id="btn-guardar" class="btn btn-accent px-4 fw-semibold">
+                            <i class="bi bi-check2-circle me-1"></i> Guardar
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+        </div>
+    </section>
+
+    <!-- Modal de confirmación para valores automáticos en 0 al guardar -->
+    <div class="modal fade" id="modalEditarCero" tabindex="-1" aria-labelledby="modalEditarCeroLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content custom-modal border-secondary border-opacity-25">
+                <div class="modal-header border-secondary border-opacity-15">
+                    <h5 class="modal-title text-white fw-semibold d-flex align-items-center gap-2" id="modalEditarCeroLabel">
+                        <i class="bi bi-question-circle-fill text-accent"></i>
+                        Asignación automática en 0
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body text-secondary" id="modal-editar-cero-mensaje">
+                    <!-- Mensaje dinámico -->
+                </div>
+                <div class="modal-footer border-secondary border-opacity-15">
+                    <button type="button" class="btn btn-outline-secondary px-4" data-bs-dismiss="modal">
+                        No
+                    </button>
+                    <button type="button" class="btn btn-accent px-4 fw-semibold" id="btn-editar-confirmar-si">
+                        Sí
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    // Datos de demostración temporal mientras se conecta pgAdmin4 / PostgreSQL
+    const catalogoDemo = {
+        'PRD001': { clave: 'PRD001', descripcion: 'Teclado Mecánico RGB Switch Azul', precio: 850.00, existencias: 15 },
+        'PRD002': { clave: 'PRD002', descripcion: 'Mouse Inalámbrico Ergonómico', precio: 420.50, existencias: 28 },
+        'PRD003': { clave: 'PRD003', descripcion: 'Monitor 24 Pulgadas Full HD IPS', precio: 3199.00, existencias: 7 }
+    };
+
+    const formBuscar = document.getElementById('form-buscar-producto');
+    const inputBuscarClave = document.getElementById('buscar_clave');
+    const alertaBusqueda = document.getElementById('alerta-busqueda');
+    const alertaBusquedaTexto = document.getElementById('alerta-busqueda-texto');
+
+    const panelProducto = document.getElementById('panel-producto');
+    const iconoEstadoPanel = document.getElementById('icono-estado-panel');
+    const tituloEstadoPanel = document.getElementById('titulo-estado-panel');
+    const badgeModo = document.getElementById('badge-modo');
+
+    const vistaLectura = document.getElementById('vista-lectura');
+    const viewClave = document.getElementById('view-clave');
+    const viewDescripcion = document.getElementById('view-descripcion');
+    const viewPrecio = document.getElementById('view-precio');
+    const viewExistencias = document.getElementById('view-existencias');
+    const btnEditar = document.getElementById('btn-editar');
+
+    const formEditar = document.getElementById('form-editar-producto');
+    const editClaveHidden = document.getElementById('edit-clave-hidden');
+    const editClaveFija = document.getElementById('edit-clave-fija');
+    const editDescripcion = document.getElementById('edit-descripcion');
+    const editPrecio = document.getElementById('edit-precio');
+    const editExistencias = document.getElementById('edit-existencias');
+    const btnCancelarEdicion = document.getElementById('btn-cancelar-edicion');
+
+    const alertaEdicionError = document.getElementById('alerta-edicion-error');
+    const alertaEdicionErrorTexto = document.getElementById('alerta-edicion-error-texto');
+    const alertaEdicionExito = document.getElementById('alerta-edicion-exito');
+
+    const modalEl = document.getElementById('modalEditarCero');
+    const modalMensaje = document.getElementById('modal-editar-cero-mensaje');
+    const modalConfirmacion = new bootstrap.Modal(modalEl);
+    const btnEditarConfirmarSi = document.getElementById('btn-editar-confirmar-si');
+
+    let productoActual = null;
+
+    function ocultarAlertas() {
+        alertaBusqueda.classList.add('d-none');
+        alertaBusqueda.classList.remove('d-flex');
+        alertaEdicionError.classList.add('d-none');
+        alertaEdicionError.classList.remove('d-flex');
+        alertaEdicionExito.classList.add('d-none');
+        alertaEdicionExito.classList.remove('d-flex');
+    }
+
+    function mostrarErrorBusqueda(texto) {
+        ocultarAlertas();
+        alertaBusquedaTexto.textContent = texto;
+        alertaBusqueda.classList.remove('d-none');
+        alertaBusqueda.classList.add('d-flex');
+    }
+
+    function mostrarErrorEdicion(texto) {
+        alertaEdicionExito.classList.add('d-none');
+        alertaEdicionExito.classList.remove('d-flex');
+        alertaEdicionErrorTexto.textContent = texto;
+        alertaEdicionError.classList.remove('d-none');
+        alertaEdicionError.classList.add('d-flex');
+    }
+
+    function formatearMoneda(valor) {
+        const numero = parseFloat(valor) || 0;
+        return `$${numero.toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    }
+
+    function activarModoLectura(prod) {
+        productoActual = prod;
+        viewClave.textContent = prod.clave;
+        viewDescripcion.textContent = prod.descripcion;
+        viewPrecio.textContent = formatearMoneda(prod.precio);
+        viewExistencias.textContent = prod.existencias;
+
+        formEditar.classList.add('d-none');
+        vistaLectura.classList.remove('d-none');
+        panelProducto.classList.remove('d-none');
+
+        iconoEstadoPanel.className = 'bi bi-box-seam-fill text-accent fs-5';
+        tituloEstadoPanel.textContent = 'Detalle del Producto';
+        badgeModo.textContent = 'Solo lectura';
+    }
+
+    function activarModoEdicion() {
+        if (!productoActual) return;
+        ocultarAlertas();
+
+        editClaveHidden.value = productoActual.clave;
+        editClaveFija.textContent = productoActual.clave;
+        editDescripcion.value = productoActual.descripcion;
+        editPrecio.value = productoActual.precio;
+        editExistencias.value = productoActual.existencias;
+
+        vistaLectura.classList.add('d-none');
+        formEditar.classList.remove('d-none');
+
+        iconoEstadoPanel.className = 'bi bi-pencil-square text-accent fs-5';
+        tituloEstadoPanel.textContent = 'Editando Producto';
+        badgeModo.textContent = 'Modo edición';
+        editDescripcion.focus();
+    }
+
+    // 1. Consultar producto por clave (sin borrar la clave ingresada)
+    formBuscar.addEventListener('submit', (e) => {
+        e.preventDefault();
+        ocultarAlertas();
+
+        const claveBuscada = inputBuscarClave.value.trim().toUpperCase();
+        inputBuscarClave.value = claveBuscada;
+
+        if (!claveBuscada) {
+            panelProducto.classList.add('d-none');
+            mostrarErrorBusqueda('Ingresa la clave del producto para consultarlo.');
+            inputBuscarClave.focus();
+            return;
+        }
+
+        const encontrado = catalogoDemo[claveBuscada];
+        if (!encontrado) {
+            panelProducto.classList.add('d-none');
+            mostrarErrorBusqueda('Producto no encontrado');
+            return;
+        }
+
+        activarModoLectura(encontrado);
+    });
+
+    // 2. Pasar valores en pantalla a cuadros de edición (clave queda fija)
+    btnEditar.addEventListener('click', () => {
+        activarModoEdicion();
+    });
+
+    btnCancelarEdicion.addEventListener('click', () => {
+        ocultarAlertas();
+        activarModoLectura(productoActual);
+    });
+
+    // 3. Guardar cambios ejecutando validación y actualizando vista
+    function aplicarGuardado() {
+        const nuevaDescripcion = editDescripcion.value.trim();
+        const nuevoPrecio = editPrecio.value.trim() === '' ? 0 : parseFloat(editPrecio.value);
+        const nuevasExistencias = editExistencias.value.trim() === '' ? 0 : parseInt(editExistencias.value, 10);
+
+        productoActual = {
+            clave: productoActual.clave,
+            descripcion: nuevaDescripcion,
+            precio: nuevoPrecio,
+            existencias: nuevasExistencias
+        };
+        catalogoDemo[productoActual.clave] = productoActual;
+
+        ocultarAlertas();
+        activarModoLectura(productoActual);
+        alertaEdicionExito.classList.remove('d-none');
+        alertaEdicionExito.classList.add('d-flex');
+    }
+
+    formEditar.addEventListener('submit', (e) => {
+        e.preventDefault();
+
+        const descripcion = editDescripcion.value.trim();
+        const precioVacio = editPrecio.value.trim() === '';
+        const existenciasVacias = editExistencias.value.trim() === '';
+
+        if (!descripcion) {
+            mostrarErrorEdicion('El campo Descripción es obligatorio y no puede quedar vacío.');
+            editDescripcion.focus();
+            return;
+        }
+
+        if (precioVacio || existenciasVacias) {
+            let detalle = '';
+            if (precioVacio && existenciasVacias) {
+                detalle = 'Dejaste vacíos <strong>precio</strong> y <strong>existencias</strong>, por lo que se asignarán automáticamente como <strong>precio 0</strong> y <strong>existencias 0</strong>.';
+            } else if (precioVacio) {
+                detalle = 'Dejaste vacío el <strong>precio</strong>, por lo que se asignará automáticamente como <strong>precio 0</strong>.';
+            } else {
+                detalle = 'Dejaste vacías las <strong>existencias</strong>, por lo que se asignarán automáticamente como <strong>existencias 0</strong>.';
+            }
+
+            modalMensaje.innerHTML = `${detalle}<br><br>¿Deseas guardar los cambios del producto?`;
+            modalConfirmacion.show();
+            return;
+        }
+
+        aplicarGuardado();
+    });
+
+    btnEditarConfirmarSi.addEventListener('click', () => {
+        modalConfirmacion.hide();
+        aplicarGuardado();
+    });
+});
+</script>
+{% endblock %}
