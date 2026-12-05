@@ -235,203 +235,78 @@
 {% block extra_js %}
 <script>
 document.addEventListener('DOMContentLoaded', () => {
-    // Datos de demostración temporal mientras se conecta pgAdmin4 / PostgreSQL
-    const catalogoDemo = {
-        'PRD001': { clave: 'PRD001', descripcion: 'Teclado Mecánico RGB Switch Azul', precio: 850.00, existencias: 15 },
-        'PRD002': { clave: 'PRD002', descripcion: 'Mouse Inalámbrico Ergonómico', precio: 420.50, existencias: 28 },
-        'PRD003': { clave: 'PRD003', descripcion: 'Monitor 24 Pulgadas Full HD IPS', precio: 3199.00, existencias: 7 }
-    };
-
-    const formBuscar = document.getElementById('form-buscar-producto');
-    const inputBuscarClave = document.getElementById('buscar_clave');
-    const alertaBusqueda = document.getElementById('alerta-busqueda');
-    const alertaBusquedaTexto = document.getElementById('alerta-busqueda-texto');
-
-    const panelProducto = document.getElementById('panel-producto');
-    const iconoEstadoPanel = document.getElementById('icono-estado-panel');
-    const tituloEstadoPanel = document.getElementById('titulo-estado-panel');
-    const badgeModo = document.getElementById('badge-modo');
-
     const vistaLectura = document.getElementById('vista-lectura');
-    const viewClave = document.getElementById('view-clave');
-    const viewDescripcion = document.getElementById('view-descripcion');
-    const viewPrecio = document.getElementById('view-precio');
-    const viewExistencias = document.getElementById('view-existencias');
     const btnEditar = document.getElementById('btn-editar');
-
     const formEditar = document.getElementById('form-editar-producto');
-    const editClaveHidden = document.getElementById('edit-clave-hidden');
-    const editClaveFija = document.getElementById('edit-clave-fija');
+    const btnCancelarEdicion = document.getElementById('btn-cancelar-edicion');
+
     const editDescripcion = document.getElementById('edit-descripcion');
     const editPrecio = document.getElementById('edit-precio');
     const editExistencias = document.getElementById('edit-existencias');
-    const btnCancelarEdicion = document.getElementById('btn-cancelar-edicion');
 
     const alertaEdicionError = document.getElementById('alerta-edicion-error');
     const alertaEdicionErrorTexto = document.getElementById('alerta-edicion-error-texto');
-    const alertaEdicionExito = document.getElementById('alerta-edicion-exito');
 
     const modalEl = document.getElementById('modalEditarCero');
     const modalMensaje = document.getElementById('modal-editar-cero-mensaje');
     const modalConfirmacion = new bootstrap.Modal(modalEl);
     const btnEditarConfirmarSi = document.getElementById('btn-editar-confirmar-si');
 
-    let productoActual = null;
-
-    function ocultarAlertas() {
-        alertaBusqueda.classList.add('d-none');
-        alertaBusqueda.classList.remove('d-flex');
-        alertaEdicionError.classList.add('d-none');
-        alertaEdicionError.classList.remove('d-flex');
-        alertaEdicionExito.classList.add('d-none');
-        alertaEdicionExito.classList.remove('d-flex');
-    }
-
-    function mostrarErrorBusqueda(texto) {
-        ocultarAlertas();
-        alertaBusquedaTexto.textContent = texto;
-        alertaBusqueda.classList.remove('d-none');
-        alertaBusqueda.classList.add('d-flex');
-    }
-
-    function mostrarErrorEdicion(texto) {
-        alertaEdicionExito.classList.add('d-none');
-        alertaEdicionExito.classList.remove('d-flex');
-        alertaEdicionErrorTexto.textContent = texto;
-        alertaEdicionError.classList.remove('d-none');
-        alertaEdicionError.classList.add('d-flex');
-    }
-
-    function formatearMoneda(valor) {
-        const numero = parseFloat(valor) || 0;
-        return `$${numero.toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-    }
-
-    function activarModoLectura(prod) {
-        productoActual = prod;
-        viewClave.textContent = prod.clave;
-        viewDescripcion.textContent = prod.descripcion;
-        viewPrecio.textContent = formatearMoneda(prod.precio);
-        viewExistencias.textContent = prod.existencias;
-
-        formEditar.classList.add('d-none');
-        vistaLectura.classList.remove('d-none');
-        panelProducto.classList.remove('d-none');
-
-        iconoEstadoPanel.className = 'bi bi-box-seam-fill text-accent fs-5';
-        tituloEstadoPanel.textContent = 'Detalle del Producto';
-        badgeModo.textContent = 'Solo lectura';
-    }
-
-    function activarModoEdicion() {
-        if (!productoActual) return;
-        ocultarAlertas();
-
-        editClaveHidden.value = productoActual.clave;
-        editClaveFija.textContent = productoActual.clave;
-        editDescripcion.value = productoActual.descripcion;
-        editPrecio.value = productoActual.precio;
-        editExistencias.value = productoActual.existencias;
-
-        vistaLectura.classList.add('d-none');
-        formEditar.classList.remove('d-none');
-
-        iconoEstadoPanel.className = 'bi bi-pencil-square text-accent fs-5';
-        tituloEstadoPanel.textContent = 'Editando Producto';
-        badgeModo.textContent = 'Modo edición';
-        editDescripcion.focus();
-    }
-
-    // 1. Consultar producto por clave (sin borrar la clave ingresada)
-    formBuscar.addEventListener('submit', (e) => {
-        e.preventDefault();
-        ocultarAlertas();
-
-        const claveBuscada = inputBuscarClave.value.trim().toUpperCase();
-        inputBuscarClave.value = claveBuscada;
-
-        if (!claveBuscada) {
-            panelProducto.classList.add('d-none');
-            mostrarErrorBusqueda('Ingresa la clave del producto para consultarlo.');
-            inputBuscarClave.focus();
-            return;
-        }
-
-        const encontrado = catalogoDemo[claveBuscada];
-        if (!encontrado) {
-            panelProducto.classList.add('d-none');
-            mostrarErrorBusqueda('Producto no encontrado');
-            return;
-        }
-
-        activarModoLectura(encontrado);
-    });
-
-    // 2. Pasar valores en pantalla a cuadros de edición (clave queda fija)
-    btnEditar.addEventListener('click', () => {
-        activarModoEdicion();
-    });
-
-    btnCancelarEdicion.addEventListener('click', () => {
-        ocultarAlertas();
-        activarModoLectura(productoActual);
-    });
-
-    // 3. Guardar cambios ejecutando validación y actualizando vista
-    function aplicarGuardado() {
-        const nuevaDescripcion = editDescripcion.value.trim();
-        const nuevoPrecio = editPrecio.value.trim() === '' ? 0 : parseFloat(editPrecio.value);
-        const nuevasExistencias = editExistencias.value.trim() === '' ? 0 : parseInt(editExistencias.value, 10);
-
-        productoActual = {
-            clave: productoActual.clave,
-            descripcion: nuevaDescripcion,
-            precio: nuevoPrecio,
-            existencias: nuevasExistencias
-        };
-        catalogoDemo[productoActual.clave] = productoActual;
-
-        ocultarAlertas();
-        activarModoLectura(productoActual);
-        alertaEdicionExito.classList.remove('d-none');
-        alertaEdicionExito.classList.add('d-flex');
-    }
-
-    formEditar.addEventListener('submit', (e) => {
-        e.preventDefault();
-
-        const descripcion = editDescripcion.value.trim();
-        const precioVacio = editPrecio.value.trim() === '';
-        const existenciasVacias = editExistencias.value.trim() === '';
-
-        if (!descripcion) {
-            mostrarErrorEdicion('El campo Descripción es obligatorio y no puede quedar vacío.');
+    if (btnEditar) {
+        btnEditar.addEventListener('click', () => {
+            vistaLectura.classList.add('d-none');
+            formEditar.classList.remove('d-none');
             editDescripcion.focus();
-            return;
-        }
+        });
+    }
 
-        if (precioVacio || existenciasVacias) {
-            let detalle = '';
-            if (precioVacio && existenciasVacias) {
-                detalle = 'Dejaste vacíos <strong>precio</strong> y <strong>existencias</strong>, por lo que se asignarán automáticamente como <strong>precio 0</strong> y <strong>existencias 0</strong>.';
-            } else if (precioVacio) {
-                detalle = 'Dejaste vacío el <strong>precio</strong>, por lo que se asignará automáticamente como <strong>precio 0</strong>.';
-            } else {
-                detalle = 'Dejaste vacías las <strong>existencias</strong>, por lo que se asignarán automáticamente como <strong>existencias 0</strong>.';
+    if (btnCancelarEdicion) {
+        btnCancelarEdicion.addEventListener('click', () => {
+            alertaEdicionError.classList.add('d-none');
+            formEditar.classList.add('d-none');
+            vistaLectura.classList.remove('d-none');
+        });
+    }
+
+    if (formEditar) {
+        formEditar.addEventListener('submit', (e) => {
+            const descripcion = editDescripcion.value.trim();
+            const precioVacio = editPrecio.value.trim() === '';
+            const existenciasVacias = editExistencias.value.trim() === '';
+
+            if (!descripcion) {
+                e.preventDefault();
+                alertaEdicionErrorTexto.textContent = 'El campo Descripción es obligatorio y no puede quedar vacío.';
+                alertaEdicionError.classList.remove('d-none');
+                alertaEdicionError.classList.add('d-flex');
+                editDescripcion.focus();
+                return;
             }
 
-            modalMensaje.innerHTML = `${detalle}<br><br>¿Deseas guardar los cambios del producto?`;
-            modalConfirmacion.show();
-            return;
-        }
+            if (precioVacio || existenciasVacias) {
+                e.preventDefault();
+                let detalle = '';
+                if (precioVacio && existenciasVacias) {
+                    detalle = 'Dejaste vacíos <strong>precio</strong> y <strong>existencias</strong>, por lo que se asignarán automáticamente como <strong>precio 0</strong> y <strong>existencias 0</strong>.';
+                } else if (precioVacio) {
+                    detalle = 'Dejaste vacío el <strong>precio</strong>, por lo que se asignará automáticamente como <strong>precio 0</strong>.';
+                } else {
+                    detalle = 'Dejaste vacías las <strong>existencias</strong>, por lo que se asignarán automáticamente como <strong>existencias 0</strong>.';
+                }
+                modalMensaje.innerHTML = `${detalle}<br><br>¿Deseas guardar los cambios del producto?`;
+                modalConfirmacion.show();
+            }
+        });
+    }
 
-        aplicarGuardado();
-    });
-
-    btnEditarConfirmarSi.addEventListener('click', () => {
-        modalConfirmacion.hide();
-        aplicarGuardado();
-    });
+    if (btnEditarConfirmarSi) {
+        btnEditarConfirmarSi.addEventListener('click', () => {
+            if (editPrecio.value.trim() === '') editPrecio.value = '0';
+            if (editExistencias.value.trim() === '') editExistencias.value = '0';
+            modalConfirmacion.hide();
+            formEditar.submit();
+        });
+    }
 });
 </script>
 {% endblock %}

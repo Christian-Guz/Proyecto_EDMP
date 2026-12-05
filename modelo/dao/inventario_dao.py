@@ -56,9 +56,13 @@ class InventarioDAO:
     # 3. Buscar producto por clave: inventarios.fn_buscar_producto(character)
     def buscar_producto_por_clave(self, clave: str) -> dict | None:
         self._limpiar_error()
-        clave_limpia = (clave or "").strip().upper()
+        clave_limpia = (clave or "").strip()
         if not clave_limpia:
             self.ultimo_error = "La clave del producto es obligatoria."
+            return None
+
+        if len(clave_limpia) > 6:
+            self.ultimo_error = "La clave no puede exceder 6 caracteres."
             return None
 
         try:
@@ -72,8 +76,8 @@ class InventarioDAO:
                         (clave_limpia,),
                     )
                     fila = cur.fetchone()
-                    if fila:
-                        fila["clave"] = (fila["clave"] or "").strip()
+                    if fila and fila.get("clave") is not None:
+                        fila["clave"] = fila["clave"].strip()
                     return fila
         except PsycopgError as e:
             self._registrar_error_pg(e, "Error al buscar el producto.")
