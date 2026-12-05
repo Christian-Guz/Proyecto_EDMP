@@ -78,3 +78,30 @@ class InventarioDAO:
         except PsycopgError as e:
             self._registrar_error_pg(e, "Error al buscar el producto.")
             return None
+    
+    # 4. Insertar producto: inventarios.sp_insertar_producto(char, varchar, money, int)
+    def insertar_producto(self, clave: str, descripcion: str, precio, existencias) -> bool:
+        self._limpiar_error()
+        clave_limpia = (clave or "").strip().upper()
+        desc_limpia = (descripcion or "").strip()
+
+        if not clave_limpia or not desc_limpia:
+            self.ultimo_error = "La clave y la descripción son obligatorias."
+            return False
+
+        precio_val = 0 if precio in (None, "") else precio
+        existencias_val = 0 if existencias in (None, "") else int(existencias)
+
+        try:
+            with ConexionBD() as bd:
+                conn = bd.obtener_conexion()
+                with conn.cursor() as cur:
+                    cur.execute(
+                        "CALL inventarios.sp_insertar_producto(%s, %s, %s, %s);",
+                        (clave_limpia, desc_limpia, precio_val, existencias_val),
+                    )
+                conn.commit()
+            return True
+        except (PsycopgError, ValueError) as e:
+            self._registrar_error_pg(e, "No se pudo insertar el producto.")
+            return False
