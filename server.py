@@ -1,37 +1,41 @@
 import os
 from functools import wraps
-from flask import Flask, render_template, request, redirect, url_for, session, flash
 from pathlib import Path
 from dotenv import load_dotenv
+from flask import Flask, render_template, request, redirect, url_for, session, flash
 from modelo.dao.inventario_dao import InventarioDAO
 
 app = Flask(__name__)
 load_dotenv(Path(__file__).resolve().parent / ".env", override=True)
-app.secret_key = os.environ["DB_PASSWORD"]
+app.secret_key = os.getenv("FLASK_SECRET_KEY", "dev-secret-key-productcontrol")
 
 dao = InventarioDAO()
 
 
-def login_requerido(vista):
-    @wraps(vista)
-    def envoltura(*args, **kwargs):
-        if not session.get("usuario"):
-            return redirect(url_for("login"))
-        return vista(*args, **kwargs)
-    return envoltura
+def login_requerido(f):
+    @wraps(f)
+    def decorada(*args, **kwargs):
+        if not session.get("usuario_autenticado") or not session.get("usuario"):
+            return redirect(url_for("login", next=request.path))
+        return f(*args, **kwargs)
+    return decorada
 
 
 @app.route("/", methods=["GET", "POST"])
 def login():
     if request.method == "POST":
-        nickname = request.form.get("nickname", "")
+        nickname = (request.form.get("nickname") or "").strip()
         password = request.form.get("password", "")
 
         usuario = dao.autenticar_usuario(nickname, password)
         if usuario:
             session.clear()
+            session["usuario_autenticado"] = True
             session["usuario"] = usuario["nickname"]
             session["nombre"] = usuario["nombre"]
+            next_url = request.args.get("next") or ""
+            if next_url.startswith("/") and not next_url.startswith("//"):
+                return redirect(next_url)
             return redirect(url_for("home"))
 
         return render_template(
@@ -116,15 +120,16 @@ def consultar_editar():
         error_busqueda=error_busqueda,
     )
 
+
 @app.route("/eliminar_producto", methods=["GET", "POST"])
 @login_requerido
 def eliminar():
-    clave_buscada = (request.values.get("clave") or "").strip().upper()
+    clave_buscada = (request.values.get("clave") or "").strip()
     producto = None
     error_busqueda = None
 
     if request.method == "POST" and request.form.get("accion") == "eliminar":
-        clave_a_eliminar = request.form.get("clave", "")
+        clave_a_eliminar = (request.form.get("clave") or "").strip()
         if dao.eliminar_producto(clave_a_eliminar):
             flash("Producto eliminado correctamente.", "success")
             return redirect(url_for("eliminar"))

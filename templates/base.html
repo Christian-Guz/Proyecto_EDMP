@@ -18,7 +18,7 @@
 
     <!-- Barra de navegación superior -->
     <nav class="navbar navbar-expand-lg navbar-dark custom-navbar border-bottom border-secondary border-opacity-25">
-        <div class="container">
+        <div class="container d-flex align-items-center justify-content-between">
             <a class="navbar-brand fw-semibold d-flex align-items-center gap-2" href="{{ url_for('home') }}">
                 <i class="bi bi-cpu-fill text-accent" style="font-size: 1.4rem;"></i>
                 <span class="brand-swap">
@@ -26,6 +26,18 @@
                     <span class="brand-label brand-hover">Home</span>
                 </span>
             </a>
+
+            {% if session.get("usuario") %}
+            <div class="d-flex align-items-center gap-3 ms-auto">
+                <span class="text-secondary small">
+                    <i class="bi bi-person-circle me-1 text-accent"></i>{{ session.get("nombre") or session.get("usuario") }}
+                </span>
+                <a href="{{ url_for('logout') }}" class="btn btn-outline-secondary btn-sm d-flex align-items-center gap-1">
+                    <i class="bi bi-box-arrow-right"></i>
+                    <span>Cerrar sesión</span>
+                </a>
+            </div>
+            {% endif %}
         </div>
     </nav>
 
